@@ -22,3 +22,4 @@ for t in ("iwm",):
 PY
 wc -l /tmp/q/*.csv
 python $S/taxed284.py puts --dir /tmp/q --dest $O/puts286   # test 286
+# rerun after a fix (test 286)
