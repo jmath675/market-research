@@ -23,6 +23,9 @@ jobs:
       - run: python scripts/marketdata.py update --only yahoo --names ^GSPC
       - run: python scripts/marketdata.py update --only fred --names ICSA
       - run: python scripts/puts287.py update --dest paper/puts287
+        env:
+          ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+          ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
       - name: save results
         run: |
           git config user.name "paper-bot"

@@ -3,7 +3,7 @@
 
   python3 puts287.py update --dest paper/puts287      # once after each close; needs marketdata.py update for ^GSPC and ICSA first
 """
-import argparse, csv, datetime as dt, json, os, re, sys
+import argparse, csv, datetime as dt, json, os, re, sys, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import engine as e
 import fresh282 as f
@@ -13,14 +13,28 @@ import marketdata as md
 START, FUNDS, LEFT = "2026-12-31", ("SPY", "IWM"), 45; HEAD = ["date", "fund", "invested", "closed", "expiry", "strike", "days_left", "premium", "profit"]
 
 
-def parse(text, fund):
-    """(session, price, [(session, expiry, "p", strike, bid, ask)]) from Cboe's delayed quotes."""
-    q = json.loads(text)["data"]; day = q["last_trade_time"][:10]; out = []
-    for o in q["options"]:
-        k = re.fullmatch(fund + r"(\d\d)(\d\d)(\d\d)P(\d{8})", o["option"])
-        if k and o["bid"] is not None and o["ask"] is not None:
-            out.append((day, "20%s-%s-%s" % k.groups()[:3], "p", int(k[4]) / 1000, float(o["bid"]), float(o["ask"])))
-    return day, float(q["current_price"]), out
+def parse(snapshots, fund, closes):
+    """(session, price, [(session, expiry, "p", strike, bid, ask)]): the last session that has both quotes and a close of the fund."""
+    q = []
+    for name, x in snapshots.items():
+        k = re.fullmatch(fund + r"(\d\d)(\d\d)(\d\d)P(\d{8})", name); z = x.get("latestQuote")
+        if k and z:
+            q.append((z["t"][:10], "20%s-%s-%s" % k.groups()[:3], "p", int(k[4]) / 1000, float(z["bp"]), float(z["ap"])))
+    day = max((x[0] for x in q), default=""); return (day, closes[day], [x for x in q if x[0] == day]) if day in closes else ("", 0.0, [])
+
+
+def chain(fund, price, today, keys):
+    """All put snapshots of the fund with up to 185 days left (Alpaca's free, indicative feed)."""
+    out, page = {}, None
+    while True:
+        a = {"feed": "indicative", "type": "put", "limit": 1000, "expiration_date_gte": today, "expiration_date_lte": (dt.date.fromisoformat(today) + dt.timedelta(185)).isoformat(), "strike_price_gte": "%.0f" % (0.5 * price), "strike_price_lte": "%.0f" % (1.5 * price)}
+        if page:
+            a["page_token"] = page
+        with urllib.request.urlopen(urllib.request.Request("https://data.alpaca.markets/v1beta1/options/snapshots/%s?%s" % (fund, urllib.parse.urlencode(a)), headers=keys), timeout=60) as h:
+            x = json.load(h)
+        out.update(x["snapshots"]); page = x.get("next_page_token")
+        if not page:
+            return out
 
 
 def invested(index, claims, day):
@@ -81,9 +95,15 @@ def update(dest, quotes, index, claims):
 
 
 def cmd_update(a):
-    b = md.bars("^GSPC"); index = dict(zip(b["d"], b["c"])); claims = sorted(md.fred("ICSA")); Q = {}
+    names = "ALPACA_API_KEY_ID", "ALPACA_API_SECRET_KEY"
+    if not all(os.environ.get(k) for k in names):
+        sys.exit("Add the repository secrets %s and %s (free Alpaca account)" % names)
+    keys = dict(zip(("APCA-API-KEY-ID", "APCA-API-SECRET-KEY"), (os.environ[k].strip() for k in names))); now = dt.datetime.now(dt.timezone.utc); today = now.strftime("%Y-%m-%d"); b = md.bars("^GSPC"); index = dict(zip(b["d"], b["c"])); claims = sorted(md.fred("ICSA")); Q = {}
     for s in FUNDS:
-        Q[s] = parse(md.http_get("https://cdn.cboe.com/api/global/delayed_quotes/options/%s.json" % s, ua=md.UA_BROWSER, timeout=60), s); day, price, rows = Q[s]; on = invested(index, claims, day); t = step(None, s, day, price, rows, True)
+        closes = {d: x[0] for d, x in e.fetch(s, "2026-12-01", (now + dt.timedelta(1)).strftime("%Y-%m-%d")).items()}; Q[s] = parse(chain(s, closes[max(closes)], today, keys), s, closes); day, price, rows = Q[s]
+        if not day:
+            Q.pop(s); print("%s: no session with both quotes and a close" % s); continue
+        on = invested(index, claims, day); t = step(None, s, day, price, rows, True)
         print("%s: session %s, %d put quotes, signal %s; index to %s, claims to %s; a put by the rule today: %s" % (s, day, len(rows), "invested" if on else "out", max(index), claims[-1][0], "%s days, premium %s%%" % (t["days_left"], t["premium"]) if t["expiry"] else "none"))
     update(a.dest, Q, index, claims)
 
