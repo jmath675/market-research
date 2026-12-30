@@ -153,5 +153,17 @@ class Claims(unittest.TestCase):
         m = flat(500, sleeve=[False] * 500, mom={150: -0.5, 300: 1.0}); m["want"]["core_out"] = [100 <= i < 200 for i in range(500)]; C = e.COST; x = e.roth(lambda: e.account(m, "mom", 0.7, sleeve=True, core_out=True))
         self.assertEqual(x["trades"], 2); self.assertAlmostEqual(x["net"], 7000 / (1 + C) * (1 - C) ** 4 / (1 + C) * 2 + 3000 * (1 - C) ** 2, places=6)
 
+
+class Levels(unittest.TestCase):
+    def test_levels_by_hand(self):
+        calm, mid, wild = [0.001, -0.0005], [0.012, -0.011], [0.035, -0.034]; r = calm * 150 + mid * 30 + calm * 60 + wild * 20; a, b = e.level_signals(r, [(0.0, 1.0)] * len(r)); self.assertEqual([(a[i], b[i]) for i in (299, 355, 479)], [(0, 0), (0, 1), (0, 0)]); self.assertEqual(a[-1], 2); self.assertIn(b[-1], (3, 4))
+        down = [0.001] * 250 + [-0.004] * 60; self.assertEqual([x[-1] for x in e.level_signals(down, [(0.0, 1.0)] * 250 + [(0.3, 0.0)] * 60)], [3, 5]); self.assertEqual([x[-1] for x in e.level_signals(down, [(0.0, 1.0)] * 310)], [1, 2])
+        x = [random.Random(3).gauss(0, 0.01) for _ in range(500)]; z = [(0.0, 1.0)] * 500; p, q = e.level_signals(x, z), e.level_signals(x[:400] + [0.05] * 100, z[:400] + [(0.3, 0.0)] * 100); self.assertEqual([y[:400] for y in p], [y[:400] for y in q])            # no look-ahead
+
+    def test_level_account(self):
+        m = flat(6, lev={2: 1.0}); u = 1 / (1 + C); t = 3000 * u * 2 + 7000 * u; sold = 7000 * u - t / 2; r = e.roth(lambda: e.level_account(m, [1, 1, 1, 0, 0, 0], e.CL)); self.assertAlmostEqual(r["v"][2], t); self.assertAlmostEqual(r["v"][-1], t - sold + sold * (1 - C) * u); self.assertEqual(r["trades"], 1)
+        self.assertAlmostEqual(e.level_account(m, [1, 1, 1, 3, 3, 3], e.CL)["net"], t * (1 - C) ** 3 - e.ST * (t * (1 - C) - 10000), places=6); m = e.join(e.build(*raw()), [(2002, 2011)]); n = len(m["d"])
+        a, b = e.level_account(m, [1] * n, e.CL), e.account(dict(m, want={"sleeve": [True] * n}), "mom", 0.7, sleeve=True); self.assertAlmostEqual(a["net"], b["net"], places=4)                                                              # no level change: B7's account
+
 if __name__ == "__main__":
     unittest.main()

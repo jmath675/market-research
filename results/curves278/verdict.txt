@@ -1,0 +1,36 @@
+10 years, Roth | S&P 500 | 2016-10-28 to 2026-10-30 | $41,865 / -33.7%
+10 years, Roth | SSO held | 2016-10-28 to 2026-10-30 | $83,201 / -59.3%
+10 years, Roth | B7claims | 2016-10-28 to 2026-10-30 | $58,551 / -33.2%
+10 years, Roth | B7cl | 2016-10-28 to 2026-10-30 | $64,855 / -33.1%
+10 years, Roth | B7clp | 2016-10-28 to 2026-10-30 | $65,277 / -32.4%
+10 years, Roth | B7co short 1% | 2016-10-28 to 2025-12-12 | $59,384 / -35.0%
+10 years, Roth | B7co short 3% | 2016-10-28 to 2025-12-12 | $81,641 / -40.6%
+10 years, Roth | B7co medium 1% | 2016-10-28 to 2025-12-12 | $53,929 / -34.4%
+10 years, Roth | B7co medium 3% | 2016-10-28 to 2025-12-12 | $62,168 / -38.7%
+10 years, Taxable | S&P 500 | 2016-10-28 to 2026-10-30 | $34,936 / -33.7%
+10 years, Taxable | SSO held | 2016-10-28 to 2026-10-30 | $68,561 / -59.3%
+10 years, Taxable | B7claims | 2016-10-28 to 2026-10-30 | $46,690 / -32.7%
+10 years, Taxable | B7cl | 2016-10-28 to 2026-10-30 | $44,595 / -33.1%
+10 years, Taxable | B7clp | 2016-10-28 to 2026-10-30 | $41,139 / -36.6%
+10 years, Taxable | B7co short 1% | 2016-10-28 to 2025-12-12 | $45,523 / -34.8%
+10 years, Taxable | B7co short 3% | 2016-10-28 to 2025-12-12 | $58,428 / -41.2%
+10 years, Taxable | B7co medium 1% | 2016-10-28 to 2025-12-12 | $42,185 / -34.0%
+10 years, Taxable | B7co medium 3% | 2016-10-28 to 2025-12-12 | $47,036 / -39.0%
+5 years, Roth | S&P 500 | 2021-10-29 to 2026-10-30 | $17,612 / -24.4%
+5 years, Roth | SSO held | 2021-10-29 to 2026-10-30 | $20,308 / -46.7%
+5 years, Roth | B7claims | 2021-10-29 to 2026-10-30 | $20,807 / -29.8%
+5 years, Roth | B7cl | 2021-10-29 to 2026-10-30 | $20,913 / -32.5%
+5 years, Roth | B7clp | 2021-10-29 to 2026-10-30 | $19,400 / -32.4%
+5 years, Roth | B7co short 1% | 2021-10-29 to 2025-12-12 | $18,096 / -34.1%
+5 years, Roth | B7co short 3% | 2021-10-29 to 2025-12-12 | $18,011 / -42.7%
+5 years, Roth | B7co medium 1% | 2021-10-29 to 2025-12-12 | $18,163 / -31.9%
+5 years, Roth | B7co medium 3% | 2021-10-29 to 2025-12-12 | $18,344 / -35.9%
+5 years, Taxable | S&P 500 | 2021-10-29 to 2026-10-30 | $16,023 / -24.6%
+5 years, Taxable | SSO held | 2021-10-29 to 2026-10-30 | $18,247 / -46.7%
+5 years, Taxable | B7claims | 2021-10-29 to 2026-10-30 | $18,563 / -29.9%
+5 years, Taxable | B7cl | 2021-10-29 to 2026-10-30 | $18,268 / -32.6%
+5 years, Taxable | B7clp | 2021-10-29 to 2026-10-30 | $16,525 / -32.5%
+5 years, Taxable | B7co short 1% | 2021-10-29 to 2025-12-12 | $16,102 / -34.3%
+5 years, Taxable | B7co short 3% | 2021-10-29 to 2025-12-12 | $16,002 / -42.8%
+5 years, Taxable | B7co medium 1% | 2021-10-29 to 2025-12-12 | $16,157 / -32.0%
+5 years, Taxable | B7co medium 3% | 2021-10-29 to 2025-12-12 | $16,270 / -35.9%

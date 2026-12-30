@@ -309,3 +309,58 @@ def stop_account(m, lev=3, reset=True):
                 t = a + ab + s; (ga, gb), gs = half(t), 0.3 * t; k = 1 - c * (abs(ga - a) + (abs(gs - s) if on else 0.0)) / t; a, ab, s = ga * k, gb * k, gs * k
         vals.append(a + ab + s)
     return {"v": vals, "net": vals[-1] * (1 - c), "mdd": drop(vals, m["block"]), "trades": trades}
+
+
+# ------------------------------------------------------------------ B7cl and B7clp (tests 279 and 280)
+CL, CLP = [(.5, .5), (.3, .7), (0, .7), (0, 0)], [(.7, .3), (.5, .5), (.3, .7), (0, .5), (0, .3), (0, 0)]                     # (2x fund, momentum fund) at each level, the rest in bills
+
+
+def level_signals(r, z):
+    """(level in CL, level in CLP) after each close. z: claims_state. CL: 0 strong (economy good, uptrend, calm as in B7), 1 normal, 2 wild (volatility
+    over 40%, until under 30%), 3 recession (economy bad and downtrend). CLP: 0 boom (strong, volatility under 12%, until over 16%), 1 strong, 2 normal, 3 wild, 4 wild in a downtrend, 5 recession."""
+    good = latch(z, lambda x: x[1] >= 0.07, lambda x: x[0] >= 0.20); lv, s, gap, vol, a, b = levels(r), 0.0, [], [], [], []
+    for i, x in enumerate(lv):
+        s += x - (lv[i - 200] if i >= 200 else 0.0); gap.append(x / (s / min(200, i + 1)) - 1); q = r[max(0, i - 19):i + 1]; m = sum(q) / len(q); vol.append(math.sqrt(sum((y - m) ** 2 for y in q) / max(1, len(q) - 1) * 252))
+    up = latch(gap, lambda g: g > 0.02, lambda g: g < -0.02); wild, rough, still = latch(vol, lambda v: v > 0.40, lambda v: v < 0.30), latch(vol, lambda v: v > 0.25, lambda v: v < 0.20), latch(vol, lambda v: v < 0.12, lambda v: v > 0.16)
+    for g, u, w, h, t in zip(good, up, wild, rough, still):
+        out, high = not g and not u, g and u and not h; a.append(3 if out else 2 if w else 0 if high else 1); b.append(5 if out else (3 if u else 4) if w else (0 if t else 1) if high else 2)
+    return a, b
+
+
+def level_account(m, level, target):
+    """Goes to the shares target[level] at the close where the level changes and drifts in between; costs and taxes as in account()."""
+    L, C, d, day, n = Lots(), COST, m["d"], m["day"], len(m["d"]); px = {"lev": 1.0, "mom": 1.0}; at, bills, due, trades, wash, vals = level[0], 0.0, 0.0, 0, {}, [E]
+    held = lambda a: L.units(a) * px[a]; total = lambda: held("lev") + held("mom") + bills + due
+    def move(i, t, cash=0.0):
+        nonlocal bills
+        aim = dict(zip(("lev", "mom"), (x * t for x in target[at]))); goal = t - sum(aim.values()); goal = 0.0 if goal < 1e-9 * t else goal
+        if bills > goal:
+            cash += (bills - goal) * (1 - C); bills = goal
+        for a in aim:
+            if held(a) > aim[a]:
+                s0 = L.st; got, g = L.sell(a, day[i], min(L.units(a), (held(a) - aim[a]) / px[a]), px[a]); wash[a] = (day[i], g, L.st - s0 <= g / 2); cash += got
+        need = {a: max(0.0, aim[a] - held(a)) for a in aim}; low = max(0.0, goal - bills); q = low + sum(need.values())
+        if q <= 0:
+            bills += cash; return
+        bills += cash * low / q * (1 - C)
+        for a, x in need.items():
+            if x > 0:
+                rebuy(L, a, day[i], cash * x / q, px[a], wash.pop(a, None))
+    move(0, E, E)
+    for i in range(1, n):
+        y = m["y"][i] * px["mom"]; due += L.units("mom") * y; px["mom"] = px["mom"] * (1 + m["mom"][i]) - y; px["lev"] *= 1 + m["lev"][i]; bills += bills * m["rf"][i] - ST * max(0.0, bills * m["rf"][i])
+        if i == n - 1:
+            break
+        if level[i] != at:
+            at = level[i]; trades += 1; move(i, total() - due)
+        if d[i + 1][:7] != d[i][:7] and d[i][5:7] in ("03", "06", "09", "12") and due:
+            L.buy("mom", day[i], due * (1 - LT), px["mom"]); due = 0.0
+        if d[i + 1][:4] != d[i][:4]:
+            tax = L.settle(); x = min(tax, bills); bills -= x; tax -= x
+            for a in px:
+                if tax > 1e-9 and L.units(a) > 0:
+                    tax -= L.sell(a, day[i], min(L.units(a), tax / px[a] / (1 - C)), px[a])[0]
+        vals.append(total())
+    if n > 1:
+        vals.append(total())
+    net = bills * (1 - C) + due * (1 - LT) + sum(L.sell(a, day[-1], L.units(a), px[a])[0] for a in px); return {"v": vals, "net": net - L.settle(), "mdd": drop(vals, m["block"]), "trades": trades}
