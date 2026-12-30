@@ -1,0 +1,83 @@
+Test 281. $10,000: money / worst drop, 0.15% a side, tax 37% and 20%. Data to 2026-10-30.
+
+After tax | training | retired
+S&P 500 | $439,184 / -55.4% | $510,486 / -48.8%
+B7claims | $1,780,051 / -43.4% | $1,503,241 / -44.9%
+DefOut | $1,667,440 / -43.7% | $1,441,168 / -52.2%
+DefEarly | $1,549,474 / -45.8% | $1,286,536 / -49.3%
+S&P 500 instead of bills | $1,515,747 / -45.2% | $1,398,075 / -52.4%
+S&P 500 when claims are bad | $1,416,328 / -45.9% | $1,326,049 / -49.7%
+
+Roth | training | retired
+S&P 500 | $683,110 / -55.2% | $792,945 / -48.0%
+B7claims | $4,469,932 / -45.0% | $3,596,713 / -44.3%
+DefOut | $4,316,270 / -45.3% | $3,410,972 / -45.9%
+DefEarly | $4,006,121 / -47.1% | $3,311,416 / -46.4%
+S&P 500 instead of bills | $3,857,269 / -46.0% | $3,286,398 / -47.2%
+S&P 500 when claims are bad | $3,641,099 / -47.2% | $3,288,101 / -47.2%
+
+Real XLP, XLU, XLV, after tax | SSO, 2006-12-29 to 2026-10-30 | SSO and SPMO, 2015-12-31 to 2026-10-30
+S&P 500 | $60,750 / -55.4% | $36,765 / -33.7%
+B7claims | $116,533 / -36.5% | $49,175 / -33.0%
+DefOut | $113,822 / -37.8% | $50,924 / -32.3%
+DefEarly | $105,556 / -37.3% | $46,424 / -32.5%
+S&P 500 instead of bills | $109,590 / -45.3% | $51,781 / -32.1%
+S&P 500 when claims are bad | $104,222 / -45.3% | $48,248 / -32.1%
+
+Real XLP, XLU, XLV, Roth | SSO, 2006-12-29 to 2026-10-30 | SSO and SPMO, 2015-12-31 to 2026-10-30
+S&P 500 | $77,341 / -55.2% | $44,303 / -33.7%
+B7claims | $166,609 / -37.1% | $62,088 / -33.5%
+DefOut | $157,550 / -37.9% | $64,971 / -33.0%
+DefEarly | $152,723 / -38.0% | $60,385 / -33.3%
+S&P 500 instead of bills | $151,593 / -45.0% | $66,417 / -32.8%
+S&P 500 when claims are bad | $149,840 / -45.0% | $63,488 / -33.1%
+
+Spells out of the momentum fund | from | to | blocks | bills | defensives | S&P 500 | momentum fund
+DefOut | 1970-01-06 | 1970-05-29 | training | +2.9% | -17.0% | -19.8% | -19.6%
+DefOut | 1973-12-31 | 1974-05-03 | retired | +2.9% | -5.3% | -4.8% | -7.3%
+DefOut | 1974-06-17 | 1975-01-30 | retired | +4.9% | -9.5% | -13.3% | -11.2%
+DefOut | 1980-03-19 | 1980-05-16 | training | +2.3% | +12.9% | +4.7% | -0.5%
+DefOut | 1981-10-19 | 1982-08-26 | training | +10.1% | +17.9% | +2.9% | +12.2%
+DefOut | 1990-01-26 | 1990-03-19 | training | +1.1% | +2.4% | +6.0% | +5.3%
+DefOut | 1990-04-26 | 1990-05-14 | training | +0.4% | +6.3% | +7.2% | +7.3%
+DefOut | 1990-08-20 | 1991-01-25 | training | +3.2% | +10.7% | +4.1% | +3.2%
+DefOut | 2000-11-28 | 2001-11-26 | training | +4.2% | -1.7% | -13.1% | -7.9%
+DefOut | 2008-04-07 | 2009-06-02 | training | +1.2% | -17.4% | -28.9% | -34.2%
+DefOut | 2020-03-30 | 2020-05-01 | training | +0.0% | +8.9% | +11.6% | +11.7%
+DefEarly | 1970-01-06 | 1970-05-29 | training | +2.9% | -17.0% | -19.8% | -19.6%
+DefEarly | 1970-10-12 | 1970-12-28 | training | +1.1% | +10.6% | +7.3% | +7.5%
+DefEarly | 1972-07-24 | 1972-08-04 | retired | +0.2% | +2.9% | +3.3% | +5.2%
+DefEarly | 1973-12-31 | 1974-05-03 | retired | +2.9% | -5.3% | -4.8% | -7.3%
+DefEarly | 1974-06-17 | 1975-05-09 | retired | +6.3% | +5.2% | +4.4% | +3.9%
+DefEarly | 1977-02-14 | 1977-03-11 | training | +0.4% | +0.5% | +0.8% | +0.3%
+DefEarly | 1979-04-17 | 1979-05-18 | training | +1.0% | -1.1% | -0.5% | -0.5%
+DefEarly | 1979-08-13 | 1979-09-14 | training | +0.8% | +1.3% | +3.1% | +7.9%
+DefEarly | 1979-10-15 | 1980-07-18 | training | +8.9% | +19.4% | +23.2% | +39.5%
+DefEarly | 1981-10-19 | 1982-11-12 | training | +11.7% | +37.3% | +25.0% | +34.9%
+DefEarly | 1984-10-29 | 1984-12-28 | retired | +1.3% | +3.6% | +1.2% | +2.0%
+DefEarly | 1989-10-16 | 1989-12-01 | training | +1.0% | +7.7% | +5.6% | +5.2%
+DefEarly | 1989-12-26 | 1991-05-17 | training | +10.3% | +26.3% | +12.7% | +13.0%
+DefEarly | 2000-11-28 | 2001-11-26 | training | +4.2% | -1.7% | -13.1% | -7.9%
+DefEarly | 2005-10-03 | 2005-10-21 | retired | +0.2% | -5.7% | -3.9% | -6.7%
+DefEarly | 2008-04-07 | 2009-06-12 | training | +1.2% | -17.2% | -28.8% | -34.5%
+DefEarly | 2017-10-02 | 2017-10-20 | training | +0.0% | +2.0% | +2.3% | +3.4%
+DefEarly | 2020-03-30 | 2020-05-01 | training | +0.0% | +8.9% | +11.6% | +11.7%
+DefEarly | 2023-06-20 | 2023-08-04 | retired | +0.7% | -1.5% | +1.7% | +1.8%
+DefEarly | 2023-08-14 | 2023-09-15 | retired | +0.5% | -1.7% | -0.1% | +0.9%
+
+Luck, DefOut: the defensives beat 97% of the other groups of three; 0% of all groups beat B7claims; best: NoDur+Shops+Hlth, NoDur+Utils+Shops, Utils+Shops+Hlth
+Luck, DefEarly: the defensives beat 95% of the other groups of three; 0% of all groups beat B7claims; best: Enrgy+Shops+Hlth, NoDur+Enrgy+Hlth, NoDur+Enrgy+Shops
+
+1000 histories, pieces of 252 sessions | median | falls over 50% | ahead of B7claims
+B7claims | $98,955 | 21.9% | 0%
+DefOut | $95,453 | 26.4% | 42%
+DefEarly | $88,274 | 24.6% | 21%
+
+1000 histories, pieces of 1260 sessions | median | falls over 50% | ahead of B7claims
+B7claims | $109,852 | 2.6% | 0%
+DefOut | $108,099 | 6.1% | 37%
+DefEarly | $100,161 | 4.6% | 18%
+
+DefOut: FAIL: less money or too deep a drop on the training blocks; less money or too deep a drop on the retired blocks; histories of 252 sessions; histories of 1260 sessions
+DefEarly: FAIL: less money or too deep a drop on the training blocks; less money or too deep a drop on the retired blocks; histories of 252 sessions; histories of 1260 sessions
+Sessions missing in the industry file: 0
