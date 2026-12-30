@@ -18,3 +18,4 @@ Judge on after-tax ending value and worst drop, with costs of 0.15% a side. Give
 ## Notes
 - Tax rates come from the repository secrets TAX_SHORT and TAX_LONG when set, else the example rates in `engine.py`. Never print or commit them.
 - Python 3.11, standard library only. Run `python3 run_tests.py` before a commit.
+- `.github/workflows/podcast.yml` runs the private budget-dashboard repository's podcast jobs. Its data, scripts and episodes never go in this repository, its logs or its artifacts.
