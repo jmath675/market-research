@@ -1,0 +1,8 @@
+Stock books on the historical S&P 500 list, $10,000 from the 2017-11-30 close to 2026-12-29, 0.15% a side. Paper only.
+book | after tax, top rates (37%, 20%) | worst drop | after tax, example rates | Roth | worst drop | trades
+S&P 500 (VOO) | $26,206 | -33.0% | $27,259 | $30,395 | -32.7% | 2
+equal-weight fund (RSP) | $21,258 | -38.0% | $22,000 | $24,205 | -37.6% | 2
+all | $22,040 | -39.9% | $23,114 | $26,332 | -39.8% | 54278
+momentum20 | $21,437 | -47.0% | $23,565 | $28,376 | -46.9% | 2914
+Members with prices: 2017 431 of 505, 2018 443 of 505, 2019 453 of 505, 2020 459 of 505, 2021 464 of 505, 2022 472 of 503, 2023 478 of 503, 2024 484 of 503, 2025 492 of 503, 2026 503 of 503
+Left out (91 former members, no usable prices; this flatters the books): ABMD AES AET AGN ALXN ANDV ANSS APC ATVI AVB BCR BMS CA CDAY CELG CERN CHK CMA COG COL CSRA CTLT CTRA CTXS CXO DAY DFS DISCA DISCK DISH DPS DRE EA EQR ESRX ETFC EVHC FL FLIR FRC GGP HBI HES HOLX INFO IPG JNPR JWN K KSU KVUE LEG LLL MKTX MON MRO MXIM NBL NFX NLSN OGN PBCT PDCO PSKY PXD QRVO RHT RTN SBNY SCG SEE SIVB SNI SRCL STI TECH TFCF TFCFA TIF TSS TWTR TWX VAR VIAB WBA WBD WCG WRK XEC XL XLNX
