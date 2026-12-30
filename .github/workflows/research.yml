@@ -1,0 +1,34 @@
+name: research backtests
+# Runs research/run.sh when it changes and commits results/. The log is public: scripts must not print raw prices or tax rates.
+on:
+  push:
+    branches: [main, "claude/**"]
+    paths: ["research/run.sh", ".github/workflows/research.yml"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: research-${{ github.ref }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: run the research
+        env:
+          TAX_SHORT: ${{ secrets.TAX_SHORT }}
+          TAX_LONG: ${{ secrets.TAX_LONG }}
+        run: bash research/run.sh
+      - name: save results
+        if: always()
+        run: |
+          git config user.name "research-bot"
+          git config user.email "research-bot@users.noreply.github.com"
+          [ -d results ] && git add results
+          git diff --cached --quiet && exit 0
+          git commit -q -m "research run $(date -u +%Y-%m-%dT%H:%M)"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i * 10)); done
+          exit 1

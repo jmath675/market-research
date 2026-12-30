@@ -1,0 +1,20 @@
+# market-research
+
+Public repository: everything pushed here, job logs included, can be read by anyone, and stays in the git history.
+
+## Never put here
+- Anything about the owner's accounts, holdings, trades, tax rates or other personal details, or anything copied from a private repository without checking it for these.
+- Raw market data (prices, index levels, FRED series), keys or tokens. `data/` is ignored by git; keep it so, and never print prices in bulk.
+- Stock-level tests: they need private price files and stay in the private repository.
+
+## Testing an idea
+1. One page in `research/tests/NNN.md` (idea, exact rule, dates, pass rule), pushed before any run. Numbers continue the private repository's; check both for the next free one.
+2. A fund or index idea is one more line in `scripts/compare.py`. Prove with a unit test that it only uses data known at the time.
+3. Queue it in `research/run.sh` and push. GitHub runs it and commits `results/<name>/`. Never run price backtests or download prices in the Claude container.
+4. Write the outcome in the same file. One fixed version: a miss is a fail and is not re-tuned.
+
+Judge on after-tax ending value and worst drop, with costs of 0.15% a side. Give start and end dates with every return.
+
+## Notes
+- Tax rates come from the repository secrets TAX_SHORT and TAX_LONG when set, else the example rates in `engine.py`. Never print or commit them.
+- Python 3.11, standard library only. Run `python3 run_tests.py` before a commit.
