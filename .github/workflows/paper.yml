@@ -1,0 +1,32 @@
+name: paper tests
+# Day-trade paper test 256: writes paper/daydip256/ (returns only, no prices). No real money, no orders.
+# Weekly, and a missed week is filled in by the next run. More than a month without a run would lose days: Yahoo keeps 5-minute prices that long.
+on:
+  schedule:
+    - cron: "20 12 * * 6"     # Saturday, after the week's last prices are final
+  push:
+    branches: [main, "claude/**"]
+    paths: [".github/workflows/paper.yml", "scripts/daydip256.py"]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency: paper-${{ github.ref }}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python scripts/daydip256.py update --dest paper/daydip256
+      - name: save results
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add paper
+          git diff --cached --quiet && exit 0
+          git commit -q -m "paper test 256 $(date -u +%Y-%m-%d)"
+          for i in 1 2 3 4; do git pull --rebase -q && git push -q && exit 0; sleep $((i * 10)); done
+          exit 1
