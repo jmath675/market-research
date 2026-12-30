@@ -39,6 +39,12 @@ class T(unittest.TestCase):
         r = e.roth(lambda: t.book(q, still(n), puts=Q)); a = r["done"][0]; self.assertEqual(a[0], d[1]); self.assertAlmostEqual(a[2], (3.0 - 1.2 - 2 * t.f.FEE) / 100); self.assertLessEqual(t.f.num(far) - t.f.num(a[1]), 45); base = e.roth(lambda: t.book(q, still(n))); self.assertAlmostEqual(r["net"] - base["net"], 0.3 * base["v"][1] * a[2] * (1 - C) / (1 + C), places=2)
         x = e.roth(lambda: t.book(q, still(n, s=[i < 10 for i in range(n)]), puts=Q)); self.assertEqual(x["done"][0][1], d[10]); self.assertLess(x["done"][0][2], 0); y = e.roth(lambda: t.book(q, still(n), puts=Q, late=1)); self.assertEqual(y["done"][0][0], d[2])
 
+    def test_puts_covered_by_cash(self):
+        m, w = market(); d = m["d"]; n = len(d); z = [0.0] * n; q = dict(m, **{k: z for k in ("bench", "mom", "lev", "rf", "y")}); spot = dict.fromkeys(d, 100.0); far = (dt.date.fromisoformat(d[1]) + dt.timedelta(120)).isoformat(); half = dict(sleeve=0.5, cash=0.3)
+        for end, sign in ((1.0, 1), (9.0, -1)):
+            Q = t.f.Chain([(x, far, "p", 95.0, 3.0 if i < 30 else end, 3.2 if i < 30 else end + 0.2) for i, x in enumerate(d) if x <= far], spot); a, b = (e.roth(lambda: t.book(q, still(n), puts=x, **half)) for x in (None, Q)); gain = 3.0 - end - 0.2 - 2 * t.f.FEE; self.assertGreater(gain * sign, 0); self.assertAlmostEqual(b["net"] - a["net"], 3000 * (1 - C) / 95 * gain * (1 - C), places=4)          # shares x strike = the bills
+        self.assertAlmostEqual(a["net"], 10000 * (0.7 / (1 + C) * (1 - C) + 0.3 * (1 - C) ** 2), places=4)
+
     def test_pass_rule(self):
         r = {k: {"net": x, "mdd": -.4} for k, x in ((t.CX, 1), (t.LOW, 2), (t.HEDGE, 3), (t.NEW, 1.5))}; h = {k: (x["net"], .22, 0) for k, x in r.items()}; self.assertEqual([t.misses(k, [h, h], [r, r]) for k in (t.LOW, t.HEDGE, t.NEW)], [[], [], ["no better than LowTax"]]); h[t.LOW] = (2, .23, 0); self.assertEqual(t.misses(t.LOW, [h, h], [r, r]), ["falls"])
 

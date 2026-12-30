@@ -2,7 +2,7 @@
 """Tests 284 and 285: B7claims with less tax and with sold puts, in a taxable account (plans: research/tests/284.md, 285.md). GitHub job only.
 
   python3 taxed284.py tax --dest results/tax284 --histories 1000
-  python3 taxed284.py puts --dir /tmp/q --dest results/puts285              # spy_quotes.csv and spy_spot.csv
+  python3 taxed284.py puts --dir /tmp/q --dest results/puts285              # iwm_quotes.csv and iwm_spot.csv
 """
 import argparse, csv, multiprocessing, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -14,7 +14,7 @@ import marketdata as md
 import roundkit as rk
 
 UP = [(.7, .3), (.5, .5), (.3, .7)]; CX, LOW, HEDGE, NEW, PATIENT = "B7claims", "LowTax", "Hedge", "NewMoney", "Patient"; KIND = {HEDGE: "hedge", NEW: "new", PATIENT: "patient"}
-DEPOSIT, RISE, LONG = 250.0, 1.03, 0.6; MARKET, SSO = "Market held", "2x fund held"
+DEPOSIT, RISE, LONG = 250.0, 1.03, 0.6                                      # LONG: long-term share of an option gain; MARKET, SSO = "Market held", "2x fund held"
 
 
 class LowTax(e.Lots):
@@ -56,11 +56,12 @@ def hold(m, k, dep):
     net = due * (1 - e.LT) + L.sell(k, m["day"][-1], L.units(k), px)[0]; return {"net": net - L.settle(), "mdd": e.drop(vals, m["block"]), "v": vals, "trades": 0}
 
 
-def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0):
+def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0, cash=0.0):
     """B7claims with its two parts, each in its fund or in bills of its own (signals w["s"], w["o"]; B7clp's level w["6"]). kind: claims, hedge, new, patient.
-    puts: a fresh282.Chain; short puts on 30% of the account while both parts are in, orders `late` sessions late."""
+    puts: a fresh282.Chain; short puts on 30% of the account while both parts are in, orders `late` sessions late. cash: that share stays in bills, covers the puts in full
+    (they are then not limited to 30%) and takes their gains and losses."""
     L, C, d, day, n, M = LowTax() if low else e.Lots(), e.COST, m["d"], m["day"], len(m["d"]), Money(m, dep); px, wash = {"lev": 1.0, "mom": 1.0, "inv": 1.0}, {}
-    on, out, at, due, trades, vals, pots, inv = w["s"][0], False, 2, 0.0, 0, [e.E], {"lev": 0.0, "mom": 0.0}, inverse(m) if kind == "hedge" else [0.0] * n; pos, wait, done = None, 0, []
+    on, out, at, due, trades, vals, pots, inv = w["s"][0], False, 2, 0.0, 0, [e.E], {"lev": 0.0, "mom": 0.0, "cash": cash * e.E * (1 - C)}, inverse(m) if kind == "hedge" else [0.0] * n; pos, wait, done = None, 0, []
     held = lambda a: L.units(a) * px[a]; owed = lambda: pos["u"] * pos["m"] - pos["got"] if pos else 0.0; total = lambda: sum(map(held, px)) + sum(pots.values()) + due - owed()
     def sell(a, i, units):
         s0 = L.st; got, g = L.sell(a, day[i], units, px[a]); wash[a] = (day[i], g, L.st - s0 <= g / 2); return got
@@ -83,17 +84,19 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0)
     def close(i, cost):
         nonlocal pos
         x = pos["got"] - pos["u"] * cost; L.lt += LONG * x; L.st += (1 - LONG) * x; done.append((pos["d"], d[i], x / pos["u"] / pos["s"])); pos = None
+        if cash:
+            y = max(0.0, pots["cash"] + x); x -= y - pots["cash"]; pots["cash"] = y
         if x > 0:
             put_in(i, x, {"lev": sleeve, "mom": 1 - sleeve})
         else:
             pay(i, -x)
     def pay(i, x):
-        for a in ("lev", "mom"):
+        for a in pots:
             y = min(x, pots[a]); pots[a] -= y; x -= y
         for a in ("lev", "mom"):
             if x > 1e-9 and L.units(a) > 0:
                 x -= L.sell(a, day[i], min(L.units(a), x / px[a] / (1 - C)), px[a])[0]
-    L.buy("mom", day[0], (1 - sleeve) * e.E, 1.0)
+    L.buy("mom", day[0], (1 - sleeve - cash) * e.E, 1.0)
     if on:
         L.buy("lev", day[0], sleeve * e.E, 1.0)
     else:
@@ -139,7 +142,7 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0)
         if puts and not pos and on and not out and d[i] in puts.spot:
             k = puts.legs(d[i], f.LEGS[f.PUT], puts.near(d[i], 120)); wait += 1
             if k and wait > late:
-                k = k[0][0]; b, a = puts.day[d[i]][k]; s = puts.spot[d[i]]; u = 0.3 * total() / s; pos = {"k": k, "u": u, "got": u * (b - f.FEE), "m": (a + b) / 2, "d": d[i], "s": s}; wait = 0; trades += 1
+                k = k[0][0]; b, a = puts.day[d[i]][k]; s = puts.spot[d[i]]; u = pots["cash"] / k[2] if cash else 0.3 * total() / s; pos = {"k": k, "u": u, "got": u * (b - f.FEE), "m": (a + b) / 2, "d": d[i], "s": s}; wait = 0; trades += 1
         x = M.due(i)
         if x:
             M.join(x, total())
@@ -203,15 +206,22 @@ def cmd_tax(a):
 
 
 def cmd_puts(a):
-    with open(os.path.join(a.dir, "spy_spot.csv")) as fh:
+    """Test 286. Test 285's own command: commit d84b5bd."""
+    global LONG
+    with open(os.path.join(a.dir, "iwm_spot.csv")) as fh:
         spot = {r["date"]: float(r["close"]) for r in csv.DictReader(fh)}
-    with open(os.path.join(a.dir, "spy_quotes.csv")) as fh:
+    with open(os.path.join(a.dir, "iwm_quotes.csv")) as fh:
         Q = f.Chain(((r["date"], r["expiry"], r["type"], float(r["strike"]), float(r["bid"]), float(r["ask"])) for r in csv.DictReader(fh) if r["type"] == "p"), spot)
-    full = e.load_us(); sig = v.signals(full["bench"], e.claims_state(full["d"], md.fred("ICSA"))); ms = [e.join(full, [b]) for b in ((2008, 2026), (2008, 2017), (2017, 2026))]; W = [v.rows(full, m, sig) for m in ms]; P = "B7claims and sold puts"
-    R = [{MARKET: hold(m, "bench", 0.0), SSO: hold(m, "lev", 0.0), CX: book(m, w), "B7claims 37/63": book(m, w, sleeve=0.37), P: book(m, w, puts=Q), P + ", one session late": book(m, w, puts=Q, late=1)} for m, w in zip(ms, W)]; g = [x for _, _, x in R[0][P]["done"]]
-    bad = [t for t, x in (("money", any(r[P]["net"] <= r[CX]["net"] for r in R)), ("control", R[0][P]["net"] <= R[0]["B7claims 37/63"]["net"]), ("drop", R[0][P]["mdd"] < e.LIMIT), ("late", R[0][P + ", one session late"]["net"] <= R[0][CX]["net"])) if x]
-    f.save(a.dest, ["Test 285. After tax: money / worst drop, $10,000, real SPY put quotes on %d days" % len(Q.day), " | " + " | ".join("%s to %s" % (m["d"][0], m["d"][-1]) for m in ms)] + ["%s | %s" % (k, " | ".join(v.cell(r[k]) for r in R)) for k in R[0]] + ["", "%d puts sold, %.0f%% lost, average %+.2f%% of SPY's price, worst %.1f%%" % (len(g), 100 * sum(x < 0 for x in g) / max(1, len(g)), 100 * sum(g) / max(1, len(g)), 100 * min(g, default=0)), "Sold puts: " + ("FAIL: " + ", ".join(bad) if bad else "PASS")])
-
+    full = e.load_us(); sig = v.signals(full["bench"], e.claims_state(full["d"], md.fred("ICSA"))); ms = [e.join(full, [b]) for b in ((2008, 2026), (2008, 2017), (2017, 2026))]; W = [v.rows(full, m, sig) for m in ms]
+    A, B, CA, CB, late = "IWM beside", "IWM cash", "B7claims 37/63", "50/20/30 without puts", ", one session late"; half = dict(sleeve=0.5, cash=0.3)
+    run = lambda m, w: {CX: book(m, w), CA: book(m, w, sleeve=0.37), CB: book(m, w, **half), A: book(m, w, puts=Q), A + late: book(m, w, puts=Q, late=1), B: book(m, w, puts=Q, **half), B + late: book(m, w, puts=Q, late=1, **half)}
+    T = {"Taxable": [run(m, w) for m, w in zip(ms, W)], "Tax-free": [e.roth(lambda: run(m, w)) for m, w in zip(ms, W)]}; keep, LONG = LONG, 0.0; S = [run(m, w) for m, w in zip(ms, W)]; LONG = keep; V = ["Test 286. $10,000: money / worst drop, real IWM put quotes on %d days" % len(Q.day)]
+    for t, R in T.items():
+        V += ["", t + " | " + " | ".join("%s to %s" % (m["d"][0], m["d"][-1]) for m in ms) + " | verdict"]
+        for k in R[0]:
+            bad = [] if k not in (A, B) else [q for q, x in (("money", any(r[k]["net"] <= r[CX]["net"] for r in R)), ("control", R[0][k]["net"] <= R[0][CA if k == A else CB]["net"]), ("drop", R[0][k]["mdd"] < e.LIMIT), ("late", R[0][k + late]["net"] <= R[0][CX]["net"])) if x]
+            V.append("%s | %s | %s" % (k, " | ".join(v.cell(r[k]) for r in R), "" if k not in (A, B) else "FAIL: " + ", ".join(bad) if bad else "PASS"))
+    g = [x for _, _, x in T["Taxable"][0][A]["done"]]; f.save(a.dest, V + ["", "All put gains taxed as short-term | " + " | ".join("%s: %s" % (k, ", ".join(v.cell(r[k]) for r in S)) for k in (A, B)), "%d puts, %.0f%% lost, average %+.2f%% of IWM's price, worst %.1f%%" % (len(g), 100 * sum(x < 0 for x in g) / max(1, len(g)), 100 * sum(g) / max(1, len(g)), 100 * min(g, default=0))])
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); q = p.add_subparsers(required=True); r = q.add_parser("tax"); r.add_argument("--dest", required=True); r.add_argument("--histories", type=int, default=1000); r.set_defaults(fn=cmd_tax)
