@@ -91,7 +91,7 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
         else:
             pay(i, -x)
     def pay(i, x):
-        for a in pots:
+        for a in ("lev", "mom"):                                                        # never from the bills that cover the puts
             y = min(x, pots[a]); pots[a] -= y; x -= y
         for a in ("lev", "mom"):
             if x > 1e-9 and L.units(a) > 0:
@@ -141,7 +141,7 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
                     close(i, q[1] + f.FEE); wait = 0
         if puts and not pos and on and not out and d[i] in puts.spot:
             k = puts.legs(d[i], f.LEGS[f.PUT], puts.near(d[i], 120)); wait += 1
-            if k and wait > late:
+            if k and wait > late and (pots["cash"] > 1 or not cash):
                 k = k[0][0]; b, a = puts.day[d[i]][k]; s = puts.spot[d[i]]; u = pots["cash"] / k[2] if cash else 0.3 * total() / s; pos = {"k": k, "u": u, "got": u * (b - f.FEE), "m": (a + b) / 2, "d": d[i], "s": s}; wait = 0; trades += 1
         x = M.due(i)
         if x:
