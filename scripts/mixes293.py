@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Tests 293 to 295: mixes of paper strategies, IWM puts with margin calls, safer and riskier puts (plans: research/tests/293.md to 295.md). GitHub job only.
+"""Tests 293 to 296: mixes of paper strategies, IWM puts with margin calls, safer and riskier puts, size by calm (plans: research/tests/293.md to 296.md). GitHub job only.
 
   python3 mixes293.py mixes --dest results/mixes293
   python3 mixes293.py margin --dir /tmp/q --dest results/margin294          # iwm_quotes.csv, iwm_spot.csv
   python3 mixes293.py confidence --dir /tmp/q --dest results/confidence295  # the same for spy and qqq too
+  python3 mixes293.py calm --dir /tmp/q --dest results/calm296
 """
 import argparse, csv, math, multiprocessing, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -180,8 +181,33 @@ def cmd_confidence(a):
     f.save(a.dest, V)
 
 
+# ------------------------------------------------------------------ test 296
+def calm_before(Q):
+    """{date: was the fund calm at the close before it? (20-day volatility under its own 1-year median)}."""
+    d = sorted(Q.spot); wild = over_median([Q.vol.get(x) for x in d]); return {b: w is False for b, w in zip(d[1:], wild)}
+
+
+def cmd_calm(a):
+    t.LONG = 0.0; full = e.load_us(); sig = v.signals(full["bench"], e.claims_state(full["d"], md.fred("ICSA"))); show = lambda x: "%s / %.1f%%" % (c.usd(x["net"]), 100 * x["mdd"]); K = []
+    for fund, blocks in (("iwm", ((2008, 2026), (2008, 2017), (2017, 2026))), ("spy", ((2008, 2026),)), ("qqq", ((2012, 2026),))):
+        Q = load(a.dir, fund); ok = calm_before(Q)
+        for b in blocks:
+            m = e.join(full, [b]); w = v.rows(full, m, sig); go = lambda size: t.book(m, w, puts=Q, margin=True, under=0.10, size=size); pick_ = lambda x, y: (lambda d: x if ok.get(d) else y)
+            R = {CX: go(1e-9), "60/30": go(pick_(0.6, 0.3)), "60/0": go(pick_(0.6, 0.0)), "flat 30": go(0.3), "flat 60": go(0.6), "30/60": go(pick_(0.3, 0.6))}; tags = go(pick_(0.601, 0.6))["sizes"]; mean = lambda x: sum(x) / max(1, len(x)); share = mean([x > 0.6005 for x in tags])
+            for k, size in (("60/30", mean(R["60/30"]["sizes"])), ("60/0", 0.6 * share)):
+                R[k + " control"] = dict(go(size), size=size)
+            K.append(("%s puts, %s to %s" % (fund.upper(), m["d"][0], m["d"][-1]), R))
+    V = ["Test 296. After tax, $10,000: money / worst drop; puts 10% under, margin model", "", " | " + " | ".join(n for n, _ in K)]
+    for k in K[0][1]:
+        V.append("%s | %s" % (k, " | ".join(show(R[k]) + (" (%.0f%%)" % (100 * R[k]["size"]) if "size" in R[k] else "") for _, R in K)))
+    V += ["", "Puts sold, margin calls, crash day | " + " | ".join(n for n, _ in K)] + ["%s | %s" % (k, " | ".join("%d, %d, %.0f%%" % (len(R[k]["done"]), R[k]["calls"], 100 * R[k]["crash"]) for _, R in K)) for k in ("60/30", "60/0", "flat 30", "flat 60")] + [""]
+    for k in ("60/30", "60/0"):
+        bad = [q for q, z in (("control: %d of 5" % sum(R[k]["net"] > R[k + " control"]["net"] for _, R in K), any(R[k]["net"] <= R[k + " control"]["net"] for _, R in K)), ("B7claims", any(R[k]["net"] <= R[CX]["net"] for _, R in K)), ("drop", any(R[k]["mdd"] < max(e.LIMIT, R[k + " control"]["mdd"] - 0.01) for _, R in K))) if z]; V.append("%s: %s" % (k, "FAIL: " + ", ".join(bad) if bad else "PASS"))
+    f.save(a.dest, V)
+
+
 if __name__ == "__main__":
     p = argparse.ArgumentParser(); q = p.add_subparsers(required=True); r = q.add_parser("mixes"); r.add_argument("--dest", required=True); r.add_argument("--histories", type=int, default=1000); r.set_defaults(fn=cmd_mixes)
-    for n, fn in (("margin", cmd_margin), ("confidence", cmd_confidence)):
+    for n, fn in (("margin", cmd_margin), ("confidence", cmd_confidence), ("calm", cmd_calm)):
         r = q.add_parser(n); r.add_argument("--dir", required=True); r.add_argument("--dest", required=True); r.set_defaults(fn=fn)
     a = p.parse_args(); a.fn(a)

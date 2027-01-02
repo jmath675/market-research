@@ -35,6 +35,15 @@ class T(unittest.TestCase):
     def test_others_are_collateral(self):
         m, n = quiet(); Q = puts(m["d"], lambda i: 3.0 if i < 30 else 1.0); a, b = (e.roth(lambda: t.book(m, still(n), puts=Q, margin=True, others=o)) for o in (None, [10000.0] * n)); base = e.roth(lambda: t.book(m, still(n)))["net"]; self.assertAlmostEqual((b["net"] - base) / (a["net"] - base), 2, delta=0.01)
 
+    def test_size_by_date(self):
+        m, n = quiet(); d = m["d"]; Q = puts(d, lambda i: 3.0 if i < 30 else 1.0); go = lambda size: t.book(m, still(n), puts=Q, margin=True, size=size); a, b = go(0.6), go(lambda x: 0.6 if x >= d[1] else 0.3); self.assertEqual((a["net"], b["sizes"][0]), (b["net"], 0.6)); z = go(lambda x: 0.0 if x < d[5] else 0.6); self.assertEqual(z["done"][0][0], d[5]); self.assertEqual(go(lambda x: 0.0)["done"], [])
+
+    def test_calm_uses_the_close_before(self):
+        d = market()[0]["d"][:600]; s, spot = 100.0, {}
+        for i, q in enumerate(d):
+            s *= 1 + (0.01 if i < 400 else 0.002) * (1 if i % 2 else -1); spot[q] = s
+        Q = puts(d, lambda i: 3.0, spot); Q.vol = g.vol20(spot); ok = g.calm_before(Q); self.assertTrue(ok[d[430]]); self.assertFalse(ok[d[100]]); spot2 = {q: x * (1 if i < 430 else 3 if i % 2 else 0.5) for i, (q, x) in enumerate(spot.items())}; Q.spot, Q.vol = spot2, g.vol20(spot2); new = g.calm_before(Q); self.assertEqual([ok[x] for x in d[1:431]], [new[x] for x in d[1:431]]); self.assertFalse(new[d[431]])
+
     def test_put_value(self):
         self.assertAlmostEqual(t.put_value(100, 100, 1, 0.2), 7.9656, places=3); self.assertEqual(t.put_value(80, 95, 0, 0.8), 15)
 
