@@ -1,4 +1,4 @@
-Test 289. $10,000: money / worst drop, IWM put quotes on 4509 days, put gains taxed as short-term
+Test 294. $10,000: money / worst drop, IWM put quotes on 4509 days, put gains taxed as short-term
 
 Taxed | 2007-12-31 to 2025-12-31 | 2007-12-31 to 2016-12-30 | 2016-12-30 to 2025-12-31 | more 2x fund instead | one session late | puts, won, average | margin calls | worst day in a crash | sessions with a call in a crash | verdict
 B7claims | $97,854 / -37.7% | $27,490 / -27.0% | $30,551 / -34.3% | | | | | 32% | |

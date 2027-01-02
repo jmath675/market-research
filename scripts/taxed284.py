@@ -67,7 +67,7 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
     """B7claims with its two parts, each in its fund or in bills of its own (signals w["s"], w["o"]; B7clp's level w["6"]). kind: claims, hedge, new, patient.
     puts: a fresh282.Chain; short puts on 30% of the account while both parts are in, orders `late` sessions late. cash: that share stays in bills, covers the puts in full
     (they are then not limited to `size`) and takes their gains and losses. size: share of the account the puts cover; under: how far the strike is under the price.
-    margin: the margin model of test 289 (needs puts.vol). others: value of the other parts of a mix at each row, which count as collateral."""
+    margin: the margin model of test 294 (needs puts.vol). others: value of the other parts of a mix at each row, which count as collateral."""
     L, C, d, day, n, M = LowTax() if low else e.Lots(), e.COST, m["d"], m["day"], len(m["d"]), Money(m, dep); px, wash = {"lev": 1.0, "mom": 1.0, "inv": 1.0}, {}
     on, out, at, due, trades, vals, pots, inv = w["s"][0], False, 2, 0.0, 0, [e.E], {"lev": 0.0, "mom": 0.0, "cash": cash * e.E * (1 - C)}, inverse(m) if kind == "hedge" else [0.0] * n; pos, wait, done = None, 0, []
     ban, called, calls, crash, near_call, open_days, want = 0, False, 0, 0.0, 0, 0, [("p", 1 - under, -1)]; whole = lambda i: total() + (others[i] if others else 0.0)

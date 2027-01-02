@@ -1,6 +1,6 @@
 import datetime as dt, math, os, random, sys, unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import mixes288 as g
+import mixes293 as g
 from test_taxed284 import market, still
 
 e, t, C = g.e, g.t, g.e.COST

@@ -1,4 +1,4 @@
-Test 288. $10,000: money / worst drop. 1000 histories of 20 years: median, share that falls over 50%, share ahead of B7claims
+Test 293. $10,000: money / worst drop. 1000 histories of 20 years: median, share that falls over 50%, share ahead of B7claims
 
 Taxed | training blocks | retired blocks | real funds 2015-12-31 to 2026-10-30 | 1-year pieces | 5-year pieces | 1-year pieces, no momentum edge | verdict
 B7claims | $1,780,051 / -43.4% | $1,503,241 / -44.9% | $49,175 / -33.0% | $98,955, 22%, 0% | $109,852, 3%, 0% | $92,209, 26%, 0% | 

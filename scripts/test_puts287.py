@@ -20,6 +20,15 @@ class T(unittest.TestCase):
             c = s.step(b, "SPY", *chain(day, 1.0, 1.2), on); self.assertAlmostEqual(float(c["closed"]), 100 * (3 - 1.2 - 2 * FEE) / 95, places=2); self.assertEqual(c["expiry"], "")
         self.assertEqual(s.step(a, "SPY", "2027-02-01", 100.0, [], True)["profit"], a["profit"]); self.assertAlmostEqual(float(s.step(a, "SPY", "2027-05-03", 90.0, [], True)["closed"]), float(a["premium"]) - 100 * 5 / 95, places=2); self.assertEqual(s.step(None, "SPY", *chain("2026-12-31", 3.0, 3.1), False)["expiry"], "")
 
+    def test_the_10_percent_line(self):
+        q = lambda b: {"latestQuote": {"t": "2027-01-04T20:59:59Z", "bp": b, "ap": b + 0.1}}; Q = s.parse({"IWM270504P00095000": q(3.0), "IWM270504P00090000": q(2.0)}, "IWM", {"2027-01-04": 100.0}); self.assertEqual([s.step(None, k, *Q, True)["strike"] for k in ("IWM", "IWM10")], ["95", "90"])
+        with tempfile.TemporaryDirectory() as t, contextlib.redirect_stdout(io.StringIO()):
+            keep = s.invested; s.invested = lambda *a: True
+            try:
+                self.assertEqual(s.update(t, {"IWM": Q}, {}, []), 2); self.assertEqual(s.update(t, {"IWM": Q}, {}, []), 0); self.assertIn("IWM10 | 2027-01-04 | 0", open(os.path.join(t, "status.txt")).read())
+            finally:
+                s.invested = keep
+
     def test_signal_uses_only_closes_before_the_session(self):
         d = ["%d-%02d-%02d" % (y, m, x) for y in (2025, 2026) for m in range(1, 13) for x in range(1, 28)]; idx = {q: 100 + i * 0.1 for i, q in enumerate(d)}; claims = [("2020-01-04", 200.0), ("2020-01-11", 200.0)] + [(q, 200.0) for q in d[::7]]; last = d[-1]
         self.assertTrue(s.invested(idx, claims, last)); idx[last] = 1.0; self.assertTrue(s.invested(idx, claims, last))

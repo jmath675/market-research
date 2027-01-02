@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Tests 288 to 290: mixes of paper strategies, IWM puts with margin calls, safer and riskier puts (plans: research/tests/288.md to 290.md). GitHub job only.
+"""Tests 293 to 295: mixes of paper strategies, IWM puts with margin calls, safer and riskier puts (plans: research/tests/293.md to 295.md). GitHub job only.
 
-  python3 mixes288.py mixes --dest results/mixes288
-  python3 mixes288.py margin --dir /tmp/q --dest results/margin289          # iwm_quotes.csv, iwm_spot.csv
-  python3 mixes288.py confidence --dir /tmp/q --dest results/confidence290  # the same for spy and qqq too
+  python3 mixes293.py mixes --dest results/mixes293
+  python3 mixes293.py margin --dir /tmp/q --dest results/margin294          # iwm_quotes.csv, iwm_spot.csv
+  python3 mixes293.py confidence --dir /tmp/q --dest results/confidence295  # the same for spy and qqq too
 """
 import argparse, csv, math, multiprocessing, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -19,7 +19,7 @@ MIX = {"Thirds": {CX: 1 / 3, CL: 1 / 3, CLP: 1 / 3}, "30/30/30/10": {CX: .3, CL:
 FREE = {"Thirds with Turbo3": {CX: 1 / 3, CLP: 1 / 3, T3: 1 / 3}, "Quarter Turbo3": {CX: .75, T3: .25}, "Half and quarters": {CX: .5, CLP: .25, T3: .25}}
 
 
-# ------------------------------------------------------------------ test 288
+# ------------------------------------------------------------------ test 293
 def bills(m):
     x, v_ = e.E * (1 - e.COST), []
     for i, r in enumerate(m["rf"]):
@@ -65,7 +65,7 @@ def cmd_mixes(a):
     ms = e.join(full, e.TRAIN), e.join(full, v.RETIRED), c.real(full, 2016, funds); R = [both(m, v.rows(full, m, sig)) for m in ms]; H = [chances(full, z, a.histories, p, x) for p, x in ((252, 0.5), (1260, 0.5), (252, 0.0))]; O = []
     for g, block in [(full, (1927, 1947))] + [(e.load_region(r), (e.REGION_FROM, 2100)) for r in e.REGIONS]:
         s = v.signals(g["bench"], e.claims_state(g["d"], claims)); m = e.join(g, [block]); O.append(e.roth(lambda: lines(m, v.rows(g, m, s), True)))
-    V = ["Test 288. $10,000: money / worst drop. %d histories of 20 years: median, share that falls over 50%%, share ahead of B7claims" % a.histories]
+    V = ["Test 293. $10,000: money / worst drop. %d histories of 20 years: median, share that falls over 50%%, share ahead of B7claims" % a.histories]
     for x in R[0]:
         V += ["", "%s | training blocks | retired blocks | real funds %s to %s | 1-year pieces | 5-year pieces | 1-year pieces, no momentum edge%s | verdict" % (x, ms[2]["d"][0], ms[2]["d"][-1], " | other markets won, average" if x == "Tax-free" else "")]
         for k in R[0][x]:
@@ -91,7 +91,7 @@ def load(folder, fund, kinds="p"):
     Q.vol = vol20(spot); return Q
 
 
-# ------------------------------------------------------------------ test 289
+# ------------------------------------------------------------------ test 294
 SIZES, UNDER = (0.3, 0.6, 1.0, 1.5), (0.05, 0.10)
 
 
@@ -100,7 +100,7 @@ def cmd_margin(a):
     name = lambda s, u: "puts on %.0f%%, %.0f%% under" % (100 * s, 100 * u); ctl = lambda s, u: 0.3 + 0.07 * s / 0.3 * (1 if u == 0.05 else 0.5); show = lambda x: "%s / %.1f%%" % (c.usd(x["net"]), 100 * x["mdd"])
     def run(m, w):
         return {CX: t.book(m, w, puts=Q, margin=True, size=1e-9), **{name(s, u): t.book(m, w, puts=Q, margin=True, size=s, under=u) for s in SIZES for u in UNDER}}
-    V = ["Test 289. $10,000: money / worst drop, IWM put quotes on %d days, put gains taxed as short-term" % len(Q.day)]
+    V = ["Test 294. $10,000: money / worst drop, IWM put quotes on %d days, put gains taxed as short-term" % len(Q.day)]
     for x in ("Taxed", "Tax-free"):
         do = (lambda g: g()) if x == "Taxed" else e.roth; R = [do(lambda: run(m, w)) for m, w in zip(ms, W)]; V += ["", x + " | " + " | ".join("%s to %s" % (m["d"][0], m["d"][-1]) for m in ms) + " | more 2x fund instead | one session late | puts, won, average | margin calls | worst day in a crash | sessions with a call in a crash | verdict"]
         for k in R[0]:
@@ -118,7 +118,7 @@ def cmd_margin(a):
     f.save(a.dest, V)
 
 
-# ------------------------------------------------------------------ test 290
+# ------------------------------------------------------------------ test 295
 FAR = (0.0, 0.05, 0.10, 0.15, 0.20); SIGNALS = ("Trend", "Calm", "Dear", "Gap", "Dip", "Economy")
 
 
@@ -160,7 +160,7 @@ def stats(x):
 
 def cmd_confidence(a):
     full = e.load_us(); level = dict(zip(full["d"], e.level_signals(full["bench"], e.claims_state(full["d"], md.fred("ICSA")))[1])); G = {s: study(load(a.dir, s, "pc"), level) for s in ("iwm", "spy", "qqq")}; show = lambda x: "%d, %.0f%%, %+.2f%%, %+.2f%%, %.1f%%" % (x[0], 100 * x[1], 100 * x[2], 100 * x[3], 100 * x[4])
-    V = ["Test 290. 120-day sold puts to %s: trades, share won, average profit, average edge over the stock exposure (shares of the fund's price), worst" % G["iwm"][0][-1], "", "Strike | IWM | SPY | QQQ | profit a trade per dollar of margin: IWM, SPY, QQQ | verdict"]; D = {}
+    V = ["Test 295. 120-day sold puts to %s: trades, share won, average profit, average edge over the stock exposure (shares of the fund's price), worst" % G["iwm"][0][-1], "", "Strike | IWM | SPY | QQQ | profit a trade per dollar of margin: IWM, SPY, QQQ | verdict"]; D = {}
     for u in FAR:
         D[u] = []
         for days, T, S, need in G.values():
