@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Paper test 287: one sold put on SPY and one on IWM (plan: research/tests/287.md). No orders, no real money. The log is public: shares of the strike only, no prices.
+"""Paper test 287: sold puts on SPY and IWM 5% under the price, and on IWM 10% under (plan: research/tests/287.md). No orders, no real money. The log is public: shares of the strike only, no prices.
 
   python3 puts287.py update --dest paper/puts287      # once after each close; needs marketdata.py update for ^GSPC and ICSA first
 """
@@ -10,7 +10,8 @@ import fresh282 as f
 import levels278 as v
 import marketdata as md
 
-START, FUNDS, LEFT = "2026-12-31", ("SPY", "IWM"), 45; HEAD = ["date", "fund", "invested", "closed", "expiry", "strike", "days_left", "premium", "profit"]
+START, LEFT = "2026-12-31", 45; LINES = {"SPY": ("SPY", 0.05), "IWM": ("IWM", 0.05), "IWM10": ("IWM", 0.10)}                    # name in the log: fund, strike under the price
+HEAD = ["date", "fund", "invested", "closed", "expiry", "strike", "days_left", "premium", "profit"]
 
 
 def parse(snapshots, fund, closes):
@@ -43,7 +44,7 @@ def invested(index, claims, day):
 
 
 def step(old, fund, day, price, rows, on):
-    """The log row of one session. old: this fund's last row or None. Money as % of the strike."""
+    """The log row of one session. fund: a name in LINES; old: its last row or None. Money as % of the strike."""
     r = dict.fromkeys(HEAD, ""); r.update(date=day, fund=fund, invested=int(on)); Q = f.Chain(rows, {day: price}); quotes = Q.day.get(day, {})
     if old and old["expiry"]:
         x, k, got = old["expiry"], float(old["strike"]), float(old["premium"]); q = quotes.get(("p", x, k)); left = f.num(x) - f.num(day)
@@ -51,34 +52,37 @@ def step(old, fund, day, price, rows, on):
             r["closed"] = "%.3f" % (got - (100 * (q[1] + f.FEE) / k if q else 100 * max(0.0, k - price) / k))
         else:
             r.update(expiry=x, strike="%g" % k, days_left=left, premium=old["premium"], profit="%.3f" % (got - 100 * sum(q) / 2 / k) if q else old["profit"]); return r
-    legs = Q.legs(day, f.LEGS[f.PUT], Q.near(day, 120)) if on else None
+    legs = Q.legs(day, [("p", 1 - LINES[fund][1], -1)], Q.near(day, 120)) if on else None
     if legs:
         _, x, k = legs[0][0]; b, a = quotes["p", x, k]; got = 100 * (b - f.FEE) / k; r.update(expiry=x, strike="%g" % k, days_left=f.num(x) - f.num(day), premium="%.3f" % got, profit="%.3f" % (got - 100 * (a + b) / 2 / k))
     return r
 
 
 def status(log):
-    L = ["Paper test 287: sold puts on SPY and IWM, from %s. No real money. Profit as a share of the strike." % START]
+    L = ["Paper test 287: sold puts on SPY and IWM, 5%% under the price (IWM10: 10%% under), from %s. No real money. Profit as a share of the strike." % START]
     if not log:
         return L[0] + "\nNot started.\n"
     L.append("fund | last session | puts closed | average | worst | open put | profit so far")
-    for s in FUNDS:
+    for s in LINES:
         x = [r for r in log if r["fund"] == s]; g = [float(r["closed"]) for r in x if r["closed"] != ""]
         if x:
             z = x[-1]; L.append("%s | %s | %d | %s | %s | %s" % (s, z["date"], len(g), "%+.2f%%" % (sum(g) / len(g)) if g else "-", "%.1f%%" % min(g) if g else "-", "%s, %d days left | %+.2f%%" % (z["expiry"], int(z["days_left"]), float(z["profit"])) if z["expiry"] else "none | -"))
         if g and min(g) < -25:
             L.append("FAIL: a %s put lost more than 25%% of its strike" % s)
-    return "\n".join(L + ["Backtest (test 285, SPY): +1.24% of the price a put, 14% lost. Judged at the 2029-12-31 close."]) + "\n"
+    return "\n".join(L + ["Backtest, share of the price a put: SPY +1.24%, 14% lost (test 285); IWM +1.44%, 18% lost; IWM10 +1.15%, 16% lost (test 294). Judged at the 2029-12-31 close."]) + "\n"
 
 
 def update(dest, quotes, index, claims):
-    """quotes: {fund: parse(...)}. Appends at most one row a fund and session. -> rows added."""
+    """quotes: {fund: parse(...)}. Appends at most one row a line and session. -> rows added."""
     os.makedirs(dest, exist_ok=True); p = os.path.join(dest, "log.csv"); log = []
     if os.path.exists(p):
         with open(p, newline="") as fh:
             log = list(csv.DictReader(fh))
     add = []
-    for s, (day, price, rows) in quotes.items():
+    for s, (fund, _) in LINES.items():
+        if fund not in quotes:
+            continue
+        day, price, rows = quotes[fund]
         old = next((r for r in reversed(log) if r["fund"] == s), None)
         if day >= START and (not old or day > old["date"]):
             add.append(step(old, s, day, price, rows, invested(index, claims, day)))
@@ -99,7 +103,7 @@ def cmd_update(a):
     if not all(os.environ.get(k) for k in names):
         sys.exit("Add the repository secrets %s and %s (free Alpaca account)" % names)
     keys = dict(zip(("APCA-API-KEY-ID", "APCA-API-SECRET-KEY"), (os.environ[k].strip() for k in names))); now = dt.datetime.now(dt.timezone.utc); today = now.strftime("%Y-%m-%d"); b = md.bars("^GSPC"); index = dict(zip(b["d"], b["c"])); claims = sorted(md.fred("ICSA")); Q = {}
-    for s in FUNDS:
+    for s in sorted({x for x, _ in LINES.values()}):
         closes = {d: x[0] for d, x in e.fetch(s, "2026-12-01", (now + dt.timedelta(1)).strftime("%Y-%m-%d")).items()}; Q[s] = parse(chain(s, closes[max(closes)], today, keys), s, closes); day, price, rows = Q[s]
         if not day:
             Q.pop(s); print("%s: no session with both quotes and a close" % s); continue

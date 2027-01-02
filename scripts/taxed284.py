@@ -4,7 +4,7 @@
   python3 taxed284.py tax --dest results/tax284 --histories 1000
   python3 taxed284.py puts --dir /tmp/q --dest results/puts285              # iwm_quotes.csv and iwm_spot.csv
 """
-import argparse, csv, multiprocessing, os, random, sys
+import argparse, csv, math, multiprocessing, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import compare as c
 import engine as e
@@ -44,6 +44,13 @@ def inverse(m):
     return [-3 * b + 4 * r - 0.009 * ((y - x).days / 365) for b, r, x, y in zip(m["bench"], m["rf"], [m["day"][0]] + m["day"], m["day"])]
 
 
+def put_value(s, k, years, vol):
+    """Black-Scholes value of a put, no interest."""
+    if years <= 0:
+        return max(0.0, k - s)
+    w = vol * math.sqrt(years); x = math.log(s / k) / w + w / 2; return k * f.ND.cdf(w - x) - s * f.ND.cdf(-x)
+
+
 def hold(m, k, dep):
     L, px, due, vals, M = e.Lots(), 1.0, 0.0, [e.E], Money(m, dep); L.buy(k, m["day"][0], e.E, 1.0)
     for i in range(1, len(m["d"])):
@@ -56,12 +63,14 @@ def hold(m, k, dep):
     net = due * (1 - e.LT) + L.sell(k, m["day"][-1], L.units(k), px)[0]; return {"net": net - L.settle(), "mdd": e.drop(vals, m["block"]), "v": vals, "trades": 0}
 
 
-def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0, cash=0.0):
+def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0, cash=0.0, size=0.3, under=0.05, margin=False, others=None):
     """B7claims with its two parts, each in its fund or in bills of its own (signals w["s"], w["o"]; B7clp's level w["6"]). kind: claims, hedge, new, patient.
     puts: a fresh282.Chain; short puts on 30% of the account while both parts are in, orders `late` sessions late. cash: that share stays in bills, covers the puts in full
-    (they are then not limited to 30%) and takes their gains and losses."""
+    (they are then not limited to `size`) and takes their gains and losses. size: share of the account the puts cover, or a function of the date; under: how far the strike is under the price.
+    margin: the margin model of test 294 (needs puts.vol). others: value of the other parts of a mix at each row, which count as collateral."""
     L, C, d, day, n, M = LowTax() if low else e.Lots(), e.COST, m["d"], m["day"], len(m["d"]), Money(m, dep); px, wash = {"lev": 1.0, "mom": 1.0, "inv": 1.0}, {}
     on, out, at, due, trades, vals, pots, inv = w["s"][0], False, 2, 0.0, 0, [e.E], {"lev": 0.0, "mom": 0.0, "cash": cash * e.E * (1 - C)}, inverse(m) if kind == "hedge" else [0.0] * n; pos, wait, done = None, 0, []
+    ban, called, calls, crash, near_call, open_days, sizes, want = 0, False, 0, 0.0, 0, 0, [], [("p", 1 - under, -1)]; whole = lambda i: total() + (others[i] if others else 0.0)
     held = lambda a: L.units(a) * px[a]; owed = lambda: pos["u"] * pos["m"] - pos["got"] if pos else 0.0; total = lambda: sum(map(held, px)) + sum(pots.values()) + due - owed()
     def sell(a, i, units):
         s0 = L.st; got, g = L.sell(a, day[i], units, px[a]); wash[a] = (day[i], g, L.st - s0 <= g / 2); return got
@@ -81,6 +90,10 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
                 return {"lev": sleeve, "mom": 1 - sleeve}
             t = held("lev") + held("mom") + cash; need = {a: max(0.0, x * t - held(a)) for a, x in zip(("lev", "mom"), UP[z])}; q = sum(need.values()); return {a: x / q for a, x in need.items()}
         return f_
+    def need(i, x, fall=0.0, more=False):
+        """What the broker asks at price x of the puts' fund, `fall` = a crash in the S&P 500; without the puts' price, which the account's value already has off."""
+        k = 1.5 if more or puts.vol.get(d[i], 0.0) > 0.40 else 1.0; put = pos["u"] * k * max(0.2 * x - max(0.0, x - pos["k"][2]), 0.1 * pos["k"][2]) if pos else 0.0
+        return put + min(1, 0.3 * k) * held("mom") * (1 - fall) + min(1, 0.6 * k) * held("lev") * (1 - 2 * fall) + 0.05 * k * sum(pots.values()) + (min(1, 0.45 * k) * others[i] * (1 - 1.5 * fall) if others else 0.0)
     def close(i, cost):
         nonlocal pos
         x = pos["got"] - pos["u"] * cost; L.lt += LONG * x; L.st += (1 - LONG) * x; done.append((pos["d"], d[i], x / pos["u"] / pos["s"])); pos = None
@@ -131,6 +144,11 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
                 u = min((held(a) - x * t) / px[a], sum(q[1] for q in L.lots.get(a, []) if not L.kept(q, day[i], px[a])))
                 if u > 1e-9:
                     L.free = True; got = sell(a, i, u); L.free = False; buy(b, i, got); trades += 1; break
+        ban = max(0, ban - 1)
+        if called:                                                                       # yesterday's margin call: the broker buys the puts back
+            called, ban = False, 20
+            if pos:
+                q = puts.day.get(d[i], {}).get(pos["k"]); close(i, (q[1] if q else 1.1 * pos["m"]) * 1.05 + f.FEE); wait = 0
         if pos:
             left = f.num(pos["k"][1]) - f.num(d[i]); q = puts.day.get(d[i], {}).get(pos["k"])
             if f.num(d[i + 1]) > f.num(pos["k"][1]):
@@ -139,10 +157,13 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
                 wait += 1
                 if wait > late and q:
                     close(i, q[1] + f.FEE); wait = 0
-        if puts and not pos and on and not out and d[i] in puts.spot:
-            k = puts.legs(d[i], f.LEGS[f.PUT], puts.near(d[i], 120)); wait += 1
+        part = size(d[i]) if callable(size) else size
+        if puts and not pos and not ban and part and on and not out and d[i] in puts.spot:
+            k = puts.legs(d[i], want, puts.near(d[i], 120)); wait += 1
             if k and wait > late and (pots["cash"] > 1 or not cash):
-                k = k[0][0]; b, a = puts.day[d[i]][k]; s = puts.spot[d[i]]; u = pots["cash"] / k[2] if cash else 0.3 * total() / s; pos = {"k": k, "u": u, "got": u * (b - f.FEE), "m": (a + b) / 2, "d": d[i], "s": s}; wait = 0; trades += 1
+                k = k[0][0]; b, a = puts.day[d[i]][k]; s = puts.spot[d[i]]; u = pots["cash"] / k[2] if cash else part * whole(i) / s; pos = {"k": k, "u": u, "got": u * (b - f.FEE), "m": (a + b) / 2, "d": d[i], "s": s}; wait = 0; trades += 1; sizes.append(part)
+                if margin and whole(i) < need(i, s):
+                    pos = None; trades -= 1; sizes.pop()
         x = M.due(i)
         if x:
             M.join(x, total())
@@ -159,11 +180,16 @@ def book(m, w, kind="claims", low=False, dep=0.0, sleeve=0.3, puts=None, late=0,
             if bad:                                                                    # swap losing lots into a similar fund
                 u, all_ = sum(q[1] for q in bad), L.units("mom"); rest = [q for q in L.lots["mom"] if px["mom"] > 0.95 * q[2]]; L.lots["mom"] = bad; got = L.sell("mom", day[i], u + 1e-9, px["mom"])[0]; L.lots["mom"], L.n["mom"] = rest, all_ - u; L.buy("mom", day[i], got, px["mom"])
             pay(i, L.settle())
+        if margin:
+            x = puts.spot.get(d[i], pos["s"] if pos else 0.0); loss = 0.4 * held("lev") + 0.2 * held("mom") + (0.3 * others[i] if others else 0.0)
+            if pos:
+                called = whole(i) < need(i, x); calls += called; loss += pos["u"] * max(0.0, put_value(0.78 * x, pos["k"][2], (f.num(pos["k"][1]) - f.num(d[i])) / 365, 0.8) - pos["m"]); open_days += 1; near_call += whole(i) - loss < need(i, 0.78 * x, 0.2, True)
+            crash = max(crash, loss / whole(i))
         vals.append(total() / M.shares)
     vals.append(total() / M.shares)
     if pos:
         q = puts.day.get(d[-1], {}).get(pos["k"]); x = pos["got"] - pos["u"] * (q[1] + f.FEE if q else pos["m"] * (1 + C)); L.lt += LONG * x; L.st += (1 - LONG) * x; pots["lev"] += x
-    net = sum(pots.values()) * (1 - C) + due * (1 - e.LT) + sum(L.sell(a, day[-1], L.units(a), px[a])[0] for a in px); return {"net": net - L.settle(), "mdd": e.drop(vals, m["block"]), "v": vals, "trades": trades, "done": done}
+    net = sum(pots.values()) * (1 - C) + due * (1 - e.LT) + sum(L.sell(a, day[-1], L.units(a), px[a])[0] for a in px); return {"net": net - L.settle(), "mdd": e.drop(vals, m["block"]), "v": vals, "trades": trades, "done": done, "calls": calls, "sizes": sizes, "crash": crash, "near": near_call / max(1, open_days)}
 
 
 def lines(m, w, dep=DEPOSIT):
