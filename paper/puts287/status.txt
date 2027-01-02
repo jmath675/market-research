@@ -1,2 +1,5 @@
 Paper test 287: sold puts on SPY and IWM, from 2026-12-31. No real money. Profit as a share of the strike.
-Not started.
+fund | last session | puts closed | average | worst | open put | profit so far
+SPY | 2026-12-31 | 0 | - | - | 2027-04-30, 120 days left | -0.01%
+IWM | 2026-12-31 | 0 | - | - | 2027-04-16, 106 days left | -0.03%
+Backtest (test 285, SPY): +1.24% of the price a put, 14% lost. Judged at the 2029-12-31 close.
